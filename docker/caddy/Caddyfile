@@ -1,0 +1,33 @@
+{$APP_DOMAIN:localhost} {
+    encode zstd gzip
+
+    request_body {
+        max_size 25MB
+    }
+
+    header {
+        -Server
+        -X-Powered-By
+    }
+
+    @blocked {
+        path /.env* */.env* /.git* */.git* */.ht* *.log *.sql *.bak *.ini *.sh /composer.* /package*.json /artisan
+    }
+    respond @blocked 404
+
+    handle_path /storage/* {
+        @blocked_php path *.php
+        respond @blocked_php 404
+
+        root * /var/www/html/storage/app/public
+        file_server
+    }
+
+    handle {
+        root * /var/www/html/public
+        php_fastcgi app:9000 {
+            resolve_root_symlink
+        }
+        file_server
+    }
+}
